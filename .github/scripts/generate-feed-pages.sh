@@ -139,7 +139,8 @@ for reldir in "$SITE"/releases/*/; do
 			printf '\n## Add the feed\n\n```sh\n'
 			if [ "$fmt" = apk ]; then
 				printf 'mkdir -p /etc/apk/keys /etc/apk/repositories.d\n'
-				printf 'wget -O /etc/apk/keys/qwdtt.pem %s/qwdtt.pem\n' "$BASE"
+				# Fork: its own file name, so the code2fingers key stays in place.
+				printf 'wget -O /etc/apk/keys/qwdtt-sprutx.pem %s/qwdtt.pem\n' "$BASE"
 				printf 'echo "%s/packages.adb" > /etc/apk/repositories.d/qwdtt.list\n' "$feed"
 				printf 'apk update\n```\n'
 				printf '\n## Install\n\n```sh\napk add qwdtt-client luci-proto-qwdtt\n```\n'

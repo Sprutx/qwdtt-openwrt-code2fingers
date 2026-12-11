@@ -1,29 +1,33 @@
 #!/bin/sh
 # SPDX-License-Identifier: GPL-3.0-or-later
 #
-# One-command installer for qWDTT on OpenWrt.
+# Установщик qWDTT для OpenWrt одной командой - форк Sprutx/qwdtt-openwrt-code2fingers.
 #
-#   sh <(wget -O - https://raw.githubusercontent.com/code2fingers/qwdtt-openwrt/main/install.sh)
+#   sh <(wget -O - https://raw.githubusercontent.com/Sprutx/qwdtt-openwrt-code2fingers/main/install.sh)
 #
-# It adds the signed feed and its trust key, then installs the client and the
-# LuCI page. Both package managers are served: 25.12
-# and later read an apk index, 24.10 an opkg one, from separate paths under
-# the same site.
+# Добавляет подписанный feed форка и его ключ, затем ставит клиент и страницу
+# LuCI. Обслуживает оба менеджера пакетов: 25.12 и новее читают индекс apk,
+# 24.10 - индекс opkg; оба лежат на одном сайте, по разным путям.
 #
-# It configures nothing and starts nothing: the peer, password and call hashes
-# are secrets the operator supplies afterwards, over LuCI or UCI.
+# Поверх установки основного проекта (code2fingers) скрипт переключает роутер
+# на feed форка: файлы feed у них общие, ключи - разные.
+#
+# Ничего не настраивает и не запускает: адрес сервера, пароль и прочее -
+# секреты, их задают потом, в LuCI или через UCI.
 
 set -eu
 
-REPO_OWNER=code2fingers
-REPO_NAME=qwdtt-openwrt
-FEED_BASE="https://${REPO_OWNER}.github.io/${REPO_NAME}"
-# The 25.12 and 24.10 in the feed URLs below are the release series
-# .github/openwrt-targets.json builds for; a new one has to be added in both.
+REPO_OWNER=Sprutx
+REPO_NAME=qwdtt-openwrt-code2fingers
+FEED_BASE="https://sprutx.github.io/${REPO_NAME}"
+# 25.12 и 24.10 в адресах feed ниже - ветки OpenWrt, под которые собирает
+# .github/openwrt-targets.json; новую ветку добавлять в обоих местах.
 
-# A file of our own rather than a line appended to customfeeds: re-running is
-# then a write instead of a duplicate, and removing us is a single rm.
-APK_KEY_DEST=/etc/apk/keys/qwdtt.pem
+# Свой файл, а не строка в customfeeds: повторный запуск перезаписывает его,
+# а не дублирует, и убрать feed - один rm. Файлы feed - те же, что у основного
+# проекта: так у роутера один feed qwdtt, а не два с одинаковыми пакетами.
+# Ключ apk - под своим именем: ключ основного проекта остаётся на месте.
+APK_KEY_DEST=/etc/apk/keys/qwdtt-sprutx.pem
 APK_FEED_LIST=/etc/apk/repositories.d/qwdtt.list
 OPKG_FEED_CONF=/etc/opkg/qwdtt.conf
 
@@ -38,16 +42,16 @@ die()  { printf '\033[1;31m[qwdtt]\033[0m %s\n' "$*" >&2; exit 1; }
 
 usage() {
 	cat <<EOF
-Usage: install.sh [-en] [-b URL] [-h]
+Использование: install.sh [-en] [-b URL] [-h]
 
-  -en       do not install the Russian LuCI translation ($I18N_PKG)
-  -b URL    override the feed base URL (for testing against a sandbox feed)
-  -h        show this help
+  -en       не ставить русский перевод LuCI ($I18N_PKG)
+  -b URL    другой адрес feed (для проверки на тестовом feed)
+  -h        эта справка
 
-Run as root on the router:
+Запуск на роутере от root:
   sh <(wget -O - https://raw.githubusercontent.com/$REPO_OWNER/$REPO_NAME/main/install.sh)
 
-Flags go after it:
+Ключи - после команды:
   sh <(wget -O - .../install.sh) -en
 EOF
 	exit 0
@@ -55,16 +59,16 @@ EOF
 
 while [ $# -gt 0 ]; do
 	case "$1" in
-	# -e is the earlier spelling, still in older instructions.
+	# -e - прежнее написание, оно ещё есть в старых инструкциях.
 	-en|-e) WANT_I18N=0 ;;
-	-b) [ $# -ge 2 ] || die "-b needs a URL"; FEED_BASE=$2; shift ;;
+	-b) [ $# -ge 2 ] || die "-b: нужен URL"; FEED_BASE=$2; shift ;;
 	-h) usage ;;
-	*) warn "unknown option $1"; usage ;;
+	*) warn "неизвестный ключ $1"; usage ;;
 	esac
 	shift
 done
 
-[ "$(id -u)" = 0 ] || die "run this as root."
+[ "$(id -u)" = 0 ] || die "запустите от root."
 
 fetch() { # fetch URL DEST
 	if command -v wget >/dev/null 2>&1; then
@@ -72,24 +76,14 @@ fetch() { # fetch URL DEST
 	elif command -v curl >/dev/null 2>&1; then
 		curl -fsSL -o "$2" "$1"
 	else
-		die "neither wget nor curl is available."
+		die "нет ни wget, ни curl."
 	fi
 }
 
-# The router's package architecture, e.g. aarch64_cortex-a53. apk knows it
-# first-hand; the rest are fallbacks in case apk cannot answer.
+# Архитектура пакетов роутера, например aarch64_cortex-a53. Не из
+# `apk --print-arch`: он печатает семейство CPU, например mipsel для mipsel_24kc.
 detect_pkgarch() {
-	arch=""
-	if command -v apk >/dev/null 2>&1; then
-		arch=$(apk --print-arch 2>/dev/null || true)
-	fi
-	if [ -z "$arch" ]; then
-		arch=$(ubus call system board 2>/dev/null |
-			jsonfilter -e '@.release.arch' 2>/dev/null || true)
-	fi
-	if [ -z "$arch" ] && [ -f /etc/openwrt_release ]; then
-		arch=$(sed -n "s/^DISTRIB_ARCH='\(.*\)'/\1/p" /etc/openwrt_release || true)
-	fi
+	arch=$(sed -n "s/^DISTRIB_ARCH='\(.*\)'/\1/p" /etc/openwrt_release 2>/dev/null || true)
 	if [ -z "$arch" ] && command -v opkg >/dev/null 2>&1; then
 		arch=$(opkg print-architecture 2>/dev/null |
 			awk 'BEGIN{m=0}{if($3>m){m=$3;a=$2}}END{print a}' || true)
@@ -100,118 +94,125 @@ detect_pkgarch() {
 
 install_via_feed() {
 	arch=$(detect_pkgarch)
-	[ -n "$arch" ] || die "could not determine the package architecture."
+	[ -n "$arch" ] || die "не удалось определить архитектуру пакетов."
 
 	key_url="$FEED_BASE/qwdtt.pem"
 	feed_url="$FEED_BASE/releases/25.12/$arch/packages.adb"
 
-	msg "architecture: $arch"
+	msg "архитектура:  $arch"
 
-	# The key has to be in place before `apk update`, so the feed's signed index
-	# verifies and the packages install trusted (no --allow-untrusted).
-	msg "trust key:    $key_url"
+	# Ключ нужен до `apk update`: тогда подписанный индекс feed проходит
+	# проверку, и пакеты ставятся доверенными (без --allow-untrusted).
+	msg "ключ:         $key_url"
 	mkdir -p /etc/apk/keys /etc/apk/repositories.d
-	fetch "$key_url" "$APK_KEY_DEST" ||
-		die "could not download the trust key from $key_url"
-	grep -q "BEGIN PUBLIC KEY" "$APK_KEY_DEST" 2>/dev/null ||
-		die "the downloaded trust key is not a PEM public key -- is the feed published?"
+	keyfile=$(mktemp) || die "не удалось создать временный файл для ключа"
+	fetch "$key_url" "$keyfile" ||
+		die "не удалось скачать ключ: $key_url"
+	grep -q "BEGIN PUBLIC KEY" "$keyfile" 2>/dev/null ||
+		die "скачанный ключ - не открытый ключ PEM. Feed опубликован?"
+	mv "$keyfile" "$APK_KEY_DEST"
+	chmod 644 "$APK_KEY_DEST"
 
 	msg "feed:         $feed_url"
+	fetch "$feed_url" /dev/null ||
+		die "нет пакетов qwdtt для $arch: нет файла $feed_url"
 	printf '%s\n' "$feed_url" >"$APK_FEED_LIST"
 
 	msg "apk update"
-	apk update
+	# Он падает, если не читается любой feed; наш проверен выше.
+	apk update || warn "apk update прочитал не все feed; продолжаю"
 
-	# --upgrade, because `apk add` is a no-op on a package that is already
-	# installed: without it, re-running this to pick up a new release leaves
-	# the old version in place and says nothing.
-	msg "installing: $CORE_PKGS"
+	# --upgrade: `apk add` не трогает уже установленный пакет. Без него
+	# повторный запуск ради новой версии молча оставит старую. Он же снимает
+	# закрепление пакета, поставленного файлом: дальше пакет идёт из feed.
+	msg "установка:    $CORE_PKGS"
 	# shellcheck disable=SC2086
 	apk add --upgrade $CORE_PKGS
 
 	if [ "$WANT_I18N" = 1 ]; then
 		apk add --upgrade "$I18N_PKG" ||
-			warn "could not install $I18N_PKG (translation only; skipping)"
+			warn "не удалось поставить $I18N_PKG (это только перевод; пропускаю)"
 	fi
 
-	msg "done."
+	msg "готово."
 	post_install_hint
 }
 
 install_via_opkg() {
 	arch=$(detect_pkgarch)
-	[ -n "$arch" ] || die "could not determine the package architecture."
+	[ -n "$arch" ] || die "не удалось определить архитектуру пакетов."
 
 	key_url="$FEED_BASE/qwdtt-usign.pub"
 	feed_url="$FEED_BASE/releases/24.10/$arch"
 
-	msg "architecture: $arch"
+	msg "архитектура:  $arch"
 
 	command -v usign >/dev/null 2>&1 ||
-		die "usign is missing, so opkg cannot verify a signed feed. Install it first."
+		die "нет usign: opkg нечем проверить подписанный feed. Сначала поставьте usign."
 
-	msg "trust key:    $key_url"
+	msg "ключ:         $key_url"
 	mkdir -p /etc/opkg/keys
-	# mktemp, not a fixed /tmp name: the installer runs as root, and a
-	# predictable path a local user can pre-create lets them swap the key
-	# before usign reads it and it is moved into the trusted directory.
-	keyfile=$(mktemp) || die "could not create a temporary file for the trust key"
+	# mktemp, а не постоянное имя в /tmp: установщик работает от root, и
+	# заранее созданный по известному пути файл позволил бы подменить ключ.
+	keyfile=$(mktemp) || die "не удалось создать временный файл для ключа"
 	fetch "$key_url" "$keyfile" ||
-		die "could not download the trust key from $key_url"
+		die "не удалось скачать ключ: $key_url"
 
-	# The file name under /etc/opkg/keys has to be the key's own id: opkg reads
-	# the signer id out of the signature and looks for a file of that name.
+	# Имя файла в /etc/opkg/keys - id самого ключа: opkg берёт id подписавшего
+	# из подписи и ищет файл с таким именем.
 	keyid=$(usign -F -p "$keyfile" 2>/dev/null) ||
-		die "the downloaded trust key is not a usign public key -- is the feed published?"
+		die "скачанный ключ - не открытый ключ usign. Feed опубликован?"
 	echo "$keyid" | grep -qx '[0-9a-f]\{16\}' ||
-		die "the downloaded trust key is not a usign public key -- is the feed published?"
+		die "скачанный ключ - не открытый ключ usign. Feed опубликован?"
 	mv "$keyfile" "/etc/opkg/keys/$keyid"
-	msg "key id:       $keyid"
+	msg "id ключа:     $keyid"
 
 	msg "feed:         $feed_url"
+	fetch "$feed_url/Packages.gz" /dev/null ||
+		die "нет пакетов qwdtt для $arch: нет файла $feed_url/Packages.gz"
 	printf 'src/gz qwdtt %s\n' "$feed_url" >"$OPKG_FEED_CONF"
 
 	msg "opkg update"
-	opkg update
+	# Он падает, если не читается любой feed; наш проверен выше.
+	opkg update || warn "opkg update прочитал не все feed; продолжаю"
 
-	msg "installing: $CORE_PKGS"
+	msg "установка:    $CORE_PKGS"
 	# shellcheck disable=SC2086
 	opkg install $CORE_PKGS
-	# `opkg install` is a no-op on a package that is already installed, so
-	# without this a re-run to pick up a new release leaves the old version
-	# in place. It runs second because `opkg upgrade` needs them installed.
+	# `opkg install` не трогает уже установленный пакет: без этого повторный
+	# запуск ради новой версии оставит старую. Идёт вторым: `opkg upgrade`
+	# работает только с установленными пакетами.
 	# shellcheck disable=SC2086
 	opkg upgrade $CORE_PKGS ||
-		warn "opkg upgrade reported a problem; see its output above"
+		warn "opkg upgrade сообщил об ошибке; см. вывод выше"
 
 	if [ "$WANT_I18N" = 1 ]; then
 		opkg install "$I18N_PKG" ||
-			warn "could not install $I18N_PKG (translation only; skipping)"
+			warn "не удалось поставить $I18N_PKG (это только перевод; пропускаю)"
 		opkg upgrade "$I18N_PKG" ||
-			warn "could not upgrade $I18N_PKG (translation only; skipping)"
+			warn "не удалось обновить $I18N_PKG (это только перевод; пропускаю)"
 	fi
 
-	msg "done."
+	msg "готово."
 	post_install_hint
 }
 
 post_install_hint() {
 	cat <<'EOF'
 
-Next steps
-  1. Add the tunnel. It is an interface now, so in LuCI it is
-     Network -> Interfaces -> Add new interface, protocol qWDTT. Over UCI:
+Дальше
+  1. Создайте туннель. В LuCI: Сеть -> Интерфейсы -> Добавить новый интерфейс,
+     имя qwdtt0, протокол qWDTT. На вкладке qWDTT вставьте ссылку qwdtt://...
+     и нажмите «Импорт из ссылки». Через UCI:
 
        uci set network.qwdtt0=interface
        uci set network.qwdtt0.proto='qwdtt'
        uci set network.qwdtt0.ip4table='51820'
-       uci set network.qwdtt0.peer_host='SERVER_IP'
-       uci set network.qwdtt0.peer_port='56003'
-       uci set network.qwdtt0.device_id='DEVICE_ID'
-       uci set network.qwdtt0.password='CONNECTION_PASSWORD'
-       uci add_list network.qwdtt0.hash='VK_CALL_HASH'
+       uci set network.qwdtt0.peer_host='АДРЕС_СЕРВЕРА'
+       uci set network.qwdtt0.password='ПАРОЛЬ'
+       uci set network.qwdtt0.device_id='router1'
 
-  2. Send the LAN into it:
+  2. Направьте в него LAN:
 
        uci set network.qwdtt0_rule=rule
        uci set network.qwdtt0_rule.in='lan'
@@ -220,10 +221,11 @@ Next steps
        uci commit network
        ifup qwdtt0
 
-  A second tunnel is another interface, with its own ip4table and its own
-  rule saying which traffic it carries.
+  Обход туннеля - /etc/qwdtt-bypass.txt. Туннель только при ограничениях -
+  qwdtt-failover. Подробно - README форка:
+  https://github.com/Sprutx/qwdtt-openwrt-code2fingers
 
-  The password and hashes are secrets -- do not publish or share them.
+  Пароль - секрет: не публикуйте его и не пересылайте.
 EOF
 }
 
@@ -232,5 +234,5 @@ if command -v apk >/dev/null 2>&1; then
 elif command -v opkg >/dev/null 2>&1; then
 	install_via_opkg
 else
-	die "no supported package manager (apk/opkg) found."
+	die "не найден менеджер пакетов (apk или opkg)."
 fi
