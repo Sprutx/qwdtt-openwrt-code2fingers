@@ -60,6 +60,10 @@ endef
 define Build/Compile
 endef
 
+define Package/qwdtt-client/conffiles
+/etc/qwdtt-bypass.txt
+endef
+
 # The test comes first so a missing binary fails the build here rather than
 # shipping a package with an empty /usr/bin/qwdtt-client: it means whoever
 # invoked the SDK skipped the cross-compile that stages it.
@@ -72,6 +76,9 @@ define Package/qwdtt-client/install
 	$(INSTALL_BIN) ./files/qwdtt-up.sh $(1)/lib/netifd/qwdtt-up.sh
 	$(INSTALL_BIN) ./files/qwdtt-relay-up.sh $(1)/lib/netifd/qwdtt-relay-up.sh
 	$(INSTALL_BIN) ./files/qwdtt-error.sh $(1)/lib/netifd/qwdtt-error.sh
+	$(INSTALL_BIN) ./files/qwdtt-bypass.sh $(1)/lib/netifd/qwdtt-bypass.sh
+	$(INSTALL_DIR) $(1)/etc
+	$(INSTALL_DATA) ./files/bypass-ru.txt $(1)/etc/qwdtt-bypass.txt
 	$(INSTALL_DIR) $(1)/etc/uci-defaults
 	# Before the firewall one, so the zone's network list sees the interfaces
 	# the conversion has just written.
