@@ -197,6 +197,9 @@ function tableOf(section_id) {
    handler, which is what actually applies them. */
 var PEER_PORT = { rawtun: '56003', wireguard: '56000' };
 var RELAY_PORT = '9000';
+/* What qwdtt-up.sh reads when bypass_file is unset, and where the package
+   installs its list. */
+var BYPASS_FILE = '/etc/qwdtt-bypass.txt';
 
 function modeOf(section_id) {
 	return uci.get('network', section_id, 'mode') || 'rawtun';
@@ -840,6 +843,13 @@ return network.registerProtocol('qwdtt', {
 
 		o = s.taboption('qwdtt', form.Flag, 'turn_tcp', _('TURN over TCP'),
 			withDefault(_('off'), _('Reach the TURN relay over TCP. Helps where UDP is throttled, e.g. Rostelecom.')));
+
+		/* RAW-IP only: a WireGuard-mode interface fills no table of its own to
+		   put the bypass routes in. */
+		o = s.taboption('qwdtt', form.Value, 'bypass_file', _('Bypass list'),
+			withDefault(BYPASS_FILE, _('File of networks routed around the tunnel over the WAN, one IPv4 address or CIDR per line, read when the tunnel comes up. The package puts a list of Russian services there; an empty file sends everything through the tunnel.')));
+		o.placeholder = BYPASS_FILE;
+		o.depends('mode', 'rawtun');
 
 		/* Last on the tab: it is the only setting here that writes a section of
 		   its own rather than a value. RAW-IP only, and not merely as tidiness:

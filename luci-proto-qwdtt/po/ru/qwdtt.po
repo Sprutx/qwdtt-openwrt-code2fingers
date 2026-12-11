@@ -71,6 +71,12 @@ msgstr "Идентификатор устройства"
 msgid "Must be unique per tunnel. If shared, the server disconnects those tunnels in turn."
 msgstr "Должен быть уникальным для туннеля. Если он общий, сервер отключает эти туннели по очереди."
 
+msgid "Bypass list"
+msgstr "Список обхода"
+
+msgid "File of networks routed around the tunnel over the WAN, one IPv4 address or CIDR per line, read when the tunnel comes up. The package puts a list of Russian services there; an empty file sends everything through the tunnel."
+msgstr "Файл сетей, которые идут мимо туннеля через WAN: один IPv4-адрес или CIDR в строке, читается при подъёме туннеля. Пакет кладёт туда список российских сервисов; пустой файл - весь трафик в туннель."
+
 msgid "Route LAN client traffic through this tunnel"
 msgstr "Маршрутизировать трафик LAN-клиентов в этот туннель"
 

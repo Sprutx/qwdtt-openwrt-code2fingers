@@ -72,7 +72,8 @@ function load(uci, formvalues) {
 			const o = {
 				enabled: '1', disabled: '0', section,
 				optName: name, title, description: desc, labels: {},
-				value(key, label) { this.labels[key] = label; }, depends() {}
+				value(key, label) { this.labels[key] = label; },
+				deps: [], depends(key, value) { this.deps.push([ key, value ]); }
 			};
 			opts[name] = o;
 			return o;
@@ -302,6 +303,26 @@ function check(what, got, want) {
 		check('the worker ceiling falls back to the saved hashes when the field is absent',
 			opts.workers.validate('qwdtt0', '108'), true);
 	}
+}
+
+// --- the bypass list --------------------------------------------------------
+// Its routes go into the tunnel's own table, which only a RAW-IP tunnel fills.
+{
+	const uci = makeUci();
+	uci.add('network', 'interface', 'qwdtt0');
+	uci.set('network', 'qwdtt0', 'ip4table', '51820');
+	const opts = load(uci, {});
+	check('the bypass list is a RAW-IP setting',
+		opts.bypass_file.deps, [ [ 'mode', 'rawtun' ] ]);
+	// The default lives in qwdtt-up.sh rather than in the handler the defaults
+	// check below reads, so it is compared here.
+	const up = fs.readFileSync('qwdtt-client/files/qwdtt-up.sh', 'utf8');
+	const def = (up.match(/\$\{bypass_file:-([^}]+)\}/) || [])[1];
+	check('the up-script has a default bypass list', def != null, true);
+	check('and the hint opens with it',
+		String(opts.bypass_file.description).startsWith(`Default: ${def}.`), true);
+	check('the package installs a list there',
+		fs.readFileSync('qwdtt-client/Makefile', 'utf8').includes(`$(1)${def}`), true);
 }
 
 // --- the editor may render the same section twice -------------------------
