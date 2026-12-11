@@ -21,37 +21,34 @@ v1.5.0. VK Teams (гость VK Teams, без хеша звонка и cookies V
 Нужно: роутер с OpenWrt 25.12 (`apk`) или 24.10 (`opkg`) и интернетом; сервер qWDTT
 и ссылка профиля `qwdtt://…` от его владельца (приложение qWDTT, вкладка «Админ»).
 
-1. **Скачать** с [Releases](https://github.com/Sprutx/qwdtt-openwrt-code2fingers/releases/latest)
-   три файла: клиент под архитектуру роутера, `luci-proto-qwdtt` и перевод
-   `luci-i18n-qwdtt-ru`. Прямо на роутере, OpenWrt 25.12 (`apk`):
+1. **Установить** на роутере одной командой (OpenWrt 25.12 и 24.10):
 
    ```sh
-   . /etc/openwrt_release; A=$DISTRIB_ARCH; V=1.5.0_p2; I=26.345.48775.ad3ce9b
-   R=https://github.com/Sprutx/qwdtt-openwrt-code2fingers/releases/download/v$V
-   wget -O /tmp/qwdtt-client.apk $R/qwdtt-client-$V-r1-$A.apk
-   wget -O /tmp/luci-proto-qwdtt.apk $R/luci-proto-qwdtt-$V-r1.apk
-   wget -O /tmp/luci-i18n-qwdtt-ru.apk $R/luci-i18n-qwdtt-ru-$I.apk
+   sh <(wget -O - https://raw.githubusercontent.com/Sprutx/qwdtt-openwrt-code2fingers/main/install.sh)
    ```
 
-   OpenWrt 24.10 (`opkg`) - те же первые две строки, затем файлы `.ipk`:
+   Скрипт ставит ключ и подписанный [feed форка](https://sprutx.github.io/qwdtt-openwrt-code2fingers/),
+   затем `qwdtt-client`, `luci-proto-qwdtt` и русский перевод LuCI (`-en` - без перевода).
+   qWDTT из основного проекта или пакеты, поставленные файлами, скрипт переводит на
+   feed форка; настройки остаются. Обновление - `apk upgrade` (`opkg upgrade`), кнопка
+   Upgrade в LuCI или повторный запуск скрипта.
 
-   ```sh
-   wget -O /tmp/qwdtt-client.ipk $R/qwdtt-client_${V}-r1_$A.ipk
-   wget -O /tmp/luci-proto-qwdtt.ipk $R/luci-proto-qwdtt_${V}-r1_all.ipk
-   wget -O /tmp/luci-i18n-qwdtt-ru.ipk $R/luci-i18n-qwdtt-ru_${I}_all.ipk
-   ```
-
-   `V` - версия релиза, `I` - версия из имени файла перевода на той же странице.
-   Если `github.com` с роутера не открывается (`Connection timed out`), скачайте
-   файлы на компьютере и скопируйте на роутер: `scp -O *.apk root@192.168.1.1:/tmp/`.
-2. **Установить** на роутере (зависимости придут из репозитория OpenWrt):
+   Без скрипта - файлами с [Releases](https://github.com/Sprutx/qwdtt-openwrt-code2fingers/releases/latest):
+   скачать на компьютере `qwdtt-client-…-<arch>.apk` (архитектура -
+   `. /etc/openwrt_release; echo $DISTRIB_ARCH`), `luci-proto-qwdtt-….apk` и
+   `luci-i18n-qwdtt-ru-….apk` (для 24.10 - такие же `.ipk`), скопировать на роутер
+   `scp -O *.apk root@192.168.1.1:/tmp/` и поставить:
 
    ```sh
    apk update && apk add --allow-untrusted /tmp/*.apk     # 25.12
    opkg update && opkg install /tmp/*.ipk                 # 24.10
    ```
 
-3. **Создать туннель** в LuCI: Сеть -> Интерфейсы -> Добавить новый интерфейс, имя
+   Файлы качать на компьютере: в проверках (Mi Router 3 Pro, контейнер OpenWrt) `wget`
+   роутера (`uclient-fetch`) не соединялся с `github.com` (`Connection timed out`),
+   а `raw.githubusercontent.com` и feed открывались. Пакеты из файлов `apk upgrade` не обновляет - их переводит на feed скрипт.
+
+2. **Создать туннель** в LuCI: Сеть -> Интерфейсы -> Добавить новый интерфейс, имя
    `qwdtt0`, протокол qWDTT. На вкладке qWDTT: вставить ссылку в «qWDTT-ссылка» и
    нажать «Импорт из ссылки», «Идентификатор устройства» - любое имя, своё у каждого
    роутера, «Доступ к VK» - «VK Teams» (по умолчанию). Сохранить, затем «Сохранить и применить».
@@ -78,10 +75,10 @@ v1.5.0. VK Teams (гость VK Teams, без хеша звонка и cookies V
    ссылки уберите `:56002` из адреса профиля или поставьте 56000: иначе в «Профилях»
    не видно устройств, а режим DTLS + WireGuard не подключается.
 
-4. **Проверить**: Состояние -> qWDTT - туннель подключён, «Активных воркеров» 9 из 9.
+3. **Проверить**: Состояние -> qWDTT - туннель подключён, «Активных воркеров» 9 из 9.
    С компьютера в LAN сайт проверки адреса (например, `ifconfig.me`) показывает адрес
    сервера. Журнал: `logread -e qwdtt`.
-5. **По желанию - туннель только при ограничениях.** Обычный интернет идёт напрямую,
+4. **По желанию - туннель только при ограничениях.** Обычный интернет идёт напрямую,
    туннель поднимается сам, когда действуют ограничения:
 
    ```sh
@@ -92,10 +89,11 @@ v1.5.0. VK Teams (гость VK Teams, без хеша звонка и cookies V
 
 Обход меняется в `/etc/qwdtt-bypass.txt` (IPv4-адрес или CIDR в строке), затем
 `ifup qwdtt0`; пустой файл - всё через туннель. Обновление пакета правки не затирает.
-Пакеты из файла `apk` не обновляет сам: новую версию ставить так же, файлами.
 Проверено на Xiaomi Mi Router 3 Pro (`mipsel_24kc`, OpenWrt 25.12): установка 1.5.0_p1
 поверх 1.4.0_p2, VK Teams, обход по умолчанию, `qwdtt-failover` (подъём, повторный подъём,
 возврат), форма LuCI; в 1.5.0_p2 - поле «Пароль» для туннеля с `config_file`.
+`install.sh` проверен в контейнерах OpenWrt x86_64 (25.12.4 и 24.10.8): установка
+с нуля, поверх основного проекта 1.5.0, поверх пакетов из файлов, повторный запуск.
 <!-- /fork-install -->
 
 Остальное описание ниже - из основного проекта: его feed и `install.sh` ставят
