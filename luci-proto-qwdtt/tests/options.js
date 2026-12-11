@@ -83,7 +83,7 @@ function load(uci, formvalues) {
 	const form = {};
 	[ 'Flag', 'Value', 'TextValue', 'ListValue', 'DynamicList', 'DummyValue' ].forEach(k => {
 		form[k] = function() {};
-		form[k].prototype = { write() {}, renderWidget() { return {}; } };
+		form[k].prototype = { write() {}, renderWidget() { return {}; }, parse() { return 'parsed'; } };
 	});
 
 	const network = {
@@ -305,6 +305,33 @@ function check(what, got, want) {
 	}
 }
 
+// --- the password, when config_file holds it --------------------------------
+// qwdtt.migrate leaves the password in config_file and the handler reads it
+// from there: the form must let such a tunnel save with the field empty.
+{
+	const uci = makeUci();
+	uci.add('network', 'interface', 'qwdtt0');
+	uci.set('network', 'qwdtt0', 'config_file', '/etc/qwdtt/qwdtt0.json');
+	const opts = load(uci, {});
+	opts.password.renderWidget('qwdtt0');
+	check('with config_file the password may stay empty', opts.password.optional, true);
+	check('and the field says where it comes from',
+		opts.password.placeholder, 'From /etc/qwdtt/qwdtt0.json');
+	opts.password.optional = false;
+	check('saving goes on to form.js', opts.password.parse('qwdtt0'), 'parsed');
+	check('and is held to the same rule', opts.password.optional, true);
+}
+{
+	const uci = makeUci();
+	uci.add('network', 'interface', 'qwdtt0');
+	const opts = load(uci, {});
+	opts.password.renderWidget('qwdtt0');
+	check('without config_file the password is required', opts.password.optional, false);
+	check('and has no placeholder', opts.password.placeholder, null);
+	opts.password.parse('qwdtt0');
+	check('on save too', opts.password.optional, false);
+}
+
 // --- the bypass list --------------------------------------------------------
 // Its routes go into the tunnel's own table, which only a RAW-IP tunnel fills.
 {
@@ -356,7 +383,7 @@ function check(what, got, want) {
 	const form = {};
 	[ 'Flag', 'Value', 'TextValue', 'ListValue', 'DynamicList', 'DummyValue' ].forEach(k => {
 		form[k] = function() {};
-		form[k].prototype = { write() {}, renderWidget() { return {}; } };
+		form[k].prototype = { write() {}, renderWidget() { return {}; }, parse() { return 'parsed'; } };
 	});
 	const network = { registerErrorCode() {}, registerProtocol(name, proto) { return proto; } };
 	const fn = new Function('form', 'network', 'rpc', 'uci', 'ui', 'L', '_', 'E',
