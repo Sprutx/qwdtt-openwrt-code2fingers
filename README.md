@@ -21,11 +21,29 @@ v1.5.0. VK Teams (гость VK Teams, без хеша звонка и cookies V
 Нужно: роутер с OpenWrt 25.12 (`apk`) или 24.10 (`opkg`) и интернетом; сервер qWDTT
 и ссылка профиля `qwdtt://…` от его владельца (приложение qWDTT, вкладка «Админ»).
 
-1. **Скачать** со страницы [Releases](https://github.com/Sprutx/qwdtt-openwrt-code2fingers/releases/latest)
-   три файла: `qwdtt-client-…-<arch>.apk` под архитектуру роутера, `luci-proto-qwdtt-….apk`
-   и `luci-i18n-qwdtt-ru-….apk` (для 24.10 - такие же `.ipk`). Архитектура:
-   `. /etc/openwrt_release; echo $DISTRIB_ARCH`. Скопировать файлы на роутер:
-   `scp -O *.apk root@192.168.1.1:/tmp/`.
+1. **Скачать** с [Releases](https://github.com/Sprutx/qwdtt-openwrt-code2fingers/releases/latest)
+   три файла: клиент под архитектуру роутера, `luci-proto-qwdtt` и перевод
+   `luci-i18n-qwdtt-ru`. Прямо на роутере, OpenWrt 25.12 (`apk`):
+
+   ```sh
+   . /etc/openwrt_release; A=$DISTRIB_ARCH; V=1.5.0_p2; I=26.345.48775.ad3ce9b
+   R=https://github.com/Sprutx/qwdtt-openwrt-code2fingers/releases/download/v$V
+   wget -O /tmp/qwdtt-client.apk $R/qwdtt-client-$V-r1-$A.apk
+   wget -O /tmp/luci-proto-qwdtt.apk $R/luci-proto-qwdtt-$V-r1.apk
+   wget -O /tmp/luci-i18n-qwdtt-ru.apk $R/luci-i18n-qwdtt-ru-$I.apk
+   ```
+
+   OpenWrt 24.10 (`opkg`) - те же первые две строки, затем файлы `.ipk`:
+
+   ```sh
+   wget -O /tmp/qwdtt-client.ipk $R/qwdtt-client_${V}-r1_$A.ipk
+   wget -O /tmp/luci-proto-qwdtt.ipk $R/luci-proto-qwdtt_${V}-r1_all.ipk
+   wget -O /tmp/luci-i18n-qwdtt-ru.ipk $R/luci-i18n-qwdtt-ru_${I}_all.ipk
+   ```
+
+   `V` - версия релиза, `I` - версия из имени файла перевода на той же странице.
+   Если `github.com` с роутера не открывается (`Connection timed out`), скачайте
+   файлы на компьютере и скопируйте на роутер: `scp -O *.apk root@192.168.1.1:/tmp/`.
 2. **Установить** на роутере (зависимости придут из репозитория OpenWrt):
 
    ```sh
