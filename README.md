@@ -1,8 +1,86 @@
 # qWDTT for OpenWrt
 
-[![Release](https://img.shields.io/github/v/release/code2fingers/qwdtt-openwrt)](https://github.com/code2fingers/qwdtt-openwrt/releases/latest)
-[![Release date](https://img.shields.io/github/release-date/code2fingers/qwdtt-openwrt)](https://github.com/code2fingers/qwdtt-openwrt/releases/latest)
-[![Downloads](https://img.shields.io/github/downloads/code2fingers/qwdtt-openwrt/total)](https://github.com/code2fingers/qwdtt-openwrt/releases)
+[![Release](https://img.shields.io/github/v/release/Sprutx/qwdtt-openwrt-code2fingers)](https://github.com/Sprutx/qwdtt-openwrt-code2fingers/releases/latest)
+[![Release date](https://img.shields.io/github/release-date/Sprutx/qwdtt-openwrt-code2fingers)](https://github.com/Sprutx/qwdtt-openwrt-code2fingers/releases/latest)
+
+<!-- fork-install -->
+**Это форк** [code2fingers/qwdtt-openwrt](https://github.com/code2fingers/qwdtt-openwrt)
+v1.5.0. VK Teams (гость VK Teams, без хеша звонка и cookies VK) с 1.5.0 есть и в
+основном проекте ([PR #26](https://github.com/code2fingers/qwdtt-openwrt/pull/26),
+[#27](https://github.com/code2fingers/qwdtt-openwrt/pull/27)). Форк добавляет к нему:
+
+- **Обход**: сети из `/etc/qwdtt-bypass.txt` идут мимо туннеля, через обычный интернет.
+  Пакет кладёт туда список по умолчанию, и он работает сразу.
+- **`qwdtt-failover`**: поднимает туннель, когда интернета нет, а VK отвечает,
+  и опускает, когда интернет вернулся.
+
+### Установка с нуля
+
+Нужно: роутер с OpenWrt 25.12 (`apk`) или 24.10 (`opkg`) и интернетом; сервер qWDTT
+и ссылка профиля `qwdtt://…` от его владельца (приложение qWDTT, вкладка «Админ»).
+
+1. **Скачать** со страницы [Releases](https://github.com/Sprutx/qwdtt-openwrt-code2fingers/releases/latest)
+   три файла: `qwdtt-client-…-<arch>.apk` под архитектуру роутера, `luci-proto-qwdtt-….apk`
+   и `luci-i18n-qwdtt-ru-….apk` (для 24.10 - такие же `.ipk`). Архитектура:
+   `. /etc/openwrt_release; echo $DISTRIB_ARCH`. Скопировать файлы на роутер:
+   `scp -O *.apk root@192.168.1.1:/tmp/`.
+2. **Установить** на роутере (зависимости придут из репозитория OpenWrt):
+
+   ```sh
+   apk update && apk add --allow-untrusted /tmp/*.apk     # 25.12
+   opkg update && opkg install /tmp/*.ipk                 # 24.10
+   ```
+
+3. **Создать туннель** в LuCI: Сеть -> Интерфейсы -> Добавить новый интерфейс, имя
+   `qwdtt0`, протокол qWDTT. На вкладке qWDTT: вставить ссылку в «qWDTT-ссылка» и
+   нажать «Импорт из ссылки», «Идентификатор устройства» - любое имя, своё у каждого
+   роутера, «Доступ к VK» - «VK Teams» (по умолчанию). Сохранить, затем «Сохранить и применить».
+   То же через SSH:
+
+   ```sh
+   uci set network.qwdtt0=interface
+   uci set network.qwdtt0.proto='qwdtt'
+   uci set network.qwdtt0.ip4table='51820'
+   uci set network.qwdtt0.peer_host='АДРЕС_СЕРВЕРА'
+   uci set network.qwdtt0.password='ПАРОЛЬ'
+   uci set network.qwdtt0.device_id='router1'
+   uci set network.qwdtt0_rule=rule
+   uci set network.qwdtt0_rule.in='lan'
+   uci set network.qwdtt0_rule.lookup='51820'
+   uci set network.qwdtt0_rule.priority='9999'
+   uci commit network && /etc/init.d/network reload
+   ```
+
+   **Порт сервера не задавать**: для RAW по умолчанию 56003. Ссылки из вкладки «Админ»
+   приложения qWDTT 1.5.1 ставят в адрес порт 56002 - это порт admin API, а не туннеля
+   (ошибка приложения, [issue #54](https://github.com/SpaceNeuroX/proxy-turn-vk-android/issues/54)).
+   Импорт в LuCI этот порт не берёт. В приложении на телефоне после импорта такой
+   ссылки уберите `:56002` из адреса профиля или поставьте 56000: иначе в «Профилях»
+   не видно устройств, а режим DTLS + WireGuard не подключается.
+
+4. **Проверить**: Состояние -> qWDTT - туннель подключён, «Активных воркеров» 9 из 9.
+   С компьютера в LAN сайт проверки адреса (например, `ifconfig.me`) показывает адрес
+   сервера. Журнал: `logread -e qwdtt`.
+5. **По желанию - туннель только при ограничениях.** Обычный интернет идёт напрямую,
+   туннель поднимается сам, когда действуют ограничения:
+
+   ```sh
+   uci set network.qwdtt0.auto='0' && uci commit network
+   uci set qwdtt-failover.main.enabled='1' && uci commit qwdtt-failover
+   /etc/init.d/qwdtt-failover restart
+   ```
+
+Обход меняется в `/etc/qwdtt-bypass.txt` (IPv4-адрес или CIDR в строке), затем
+`ifup qwdtt0`; пустой файл - всё через туннель. Обновление пакета правки не затирает.
+Пакеты из файла `apk` не обновляет сам: новую версию ставить так же, файлами.
+Проверено на Xiaomi Mi Router 3 Pro (`mipsel_24kc`, OpenWrt 25.12) в версии 1.4.0_p2:
+установка поверх 1.4.0, VK Teams, обход по умолчанию, `qwdtt-failover` (подъём, повторный
+подъём, возврат). 1.5.0_p1 - те же обход и `qwdtt-failover` поверх 1.5.0: тесты и сборка
+SDK, на роутере ещё не проверялся.
+<!-- /fork-install -->
+
+Остальное описание ниже - из основного проекта: его feed и `install.sh` ставят
+версию без этих добавлений.
 
 qWDTT-клиент для роутеров OpenWrt с возможностью настройки через
 UCI и веб-интерфейс LuCI, а также с отдельной страницей LuCI для
