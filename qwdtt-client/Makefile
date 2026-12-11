@@ -34,7 +34,7 @@ define Package/qwdtt-client
   CATEGORY:=Network
   SUBMENU:=VPN
   TITLE:=qWDTT tunnel client
-  URL:=https://github.com/code2fingers/qwdtt-openwrt
+  URL:=https://github.com/Sprutx/qwdtt-openwrt-code2fingers
   DEPENDS:=+ca-bundle +kmod-tun +ip-full +kmod-wireguard +wireguard-tools
 endef
 

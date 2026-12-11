@@ -96,8 +96,9 @@ v1.5.0. VK Teams (гость VK Teams, без хеша звонка и cookies V
 с нуля, поверх основного проекта 1.5.0, поверх пакетов из файлов, повторный запуск.
 <!-- /fork-install -->
 
-Остальное описание ниже - из основного проекта: его feed и `install.sh` ставят
-версию без этих добавлений.
+Остальное описание ниже - из основного проекта; адреса feed, ключей и `install.sh`
+в нём заменены на форк. Feed и `install.sh` основного проекта ставят версию без
+этих добавлений.
 
 qWDTT-клиент для роутеров OpenWrt с возможностью настройки через
 UCI и веб-интерфейс LuCI, а также с отдельной страницей LuCI для
@@ -105,7 +106,7 @@ UCI и веб-интерфейс LuCI, а также с отдельной ст�
 Клиент поддерживает два режима работы - **RAW** и **WireGuard**.
 
 Репозиторий также содержит обновляемый
-[feed пакетов OpenWrt](https://code2fingers.github.io/qwdtt-openwrt/)
+[feed пакетов OpenWrt](https://sprutx.github.io/qwdtt-openwrt-code2fingers/)
 для удобной установки и обновления.
 
 [SpaceNeuroX/qwdtt-openwrt](https://github.com/SpaceNeuroX/qwdtt-openwrt) -
@@ -140,13 +141,13 @@ UCI и веб-интерфейс LuCI, а также с отдельной ст�
 Выполнить на роутере по SSH:
 
 ```sh
-sh <(wget -O - https://raw.githubusercontent.com/code2fingers/qwdtt-openwrt/main/install.sh)
+sh <(wget -O - https://raw.githubusercontent.com/Sprutx/qwdtt-openwrt-code2fingers/main/install.sh)
 ```
 
 Альтернативный вариант без установки пакета с русским переводом `luci-i18n-qwdtt-ru`:
 
 ```sh
-sh <(wget -O - https://raw.githubusercontent.com/code2fingers/qwdtt-openwrt/main/install.sh) -en
+sh <(wget -O - https://raw.githubusercontent.com/Sprutx/qwdtt-openwrt-code2fingers/main/install.sh) -en
 ```
 
 Скрипт определяет менеджер пакетов, добавляет feed и его ключ, устанавливает пакеты
@@ -166,7 +167,7 @@ sh <(wget -O - https://raw.githubusercontent.com/code2fingers/qwdtt-openwrt/main
 ## Установка и обновление
 
 Пакеты раздаются через подписанный
-[feed](https://code2fingers.github.io/qwdtt-openwrt/): роутер проверяет
+[feed](https://sprutx.github.io/qwdtt-openwrt-code2fingers/): роутер проверяет
 подпись индекса при обновлении списков пакетов. Подробно о feed, архитектурах
 и ключах - [docs/custom-feed.md](docs/custom-feed.md). Сами пакеты лежат
 также на странице [Releases](../../releases/latest).
@@ -179,10 +180,10 @@ sh <(wget -O - https://raw.githubusercontent.com/code2fingers/qwdtt-openwrt/main
 3. **Через LuCI, без SSH**:
    1. В System -> Administration -> Repo Public Keys вставить адрес ключа и
       нажать Add key:
-      - 25.12: `https://code2fingers.github.io/qwdtt-openwrt/qwdtt.pem`
-      - 24.10: `https://code2fingers.github.io/qwdtt-openwrt/fa06b754936d35c5`
+      - 25.12: `https://sprutx.github.io/qwdtt-openwrt-code2fingers/qwdtt-sprutx.pem`
+      - 24.10: `https://sprutx.github.io/qwdtt-openwrt-code2fingers/3acbbdd23d46a006`
    2. В System -> Software -> Configuration добавить строку feed для своей
-      архитектуры (адреса - на [странице feed](https://code2fingers.github.io/qwdtt-openwrt/))
+      архитектуры (адреса - на [странице feed](https://sprutx.github.io/qwdtt-openwrt-code2fingers/))
       и нажать Update lists.
    3. Установить `qwdtt-client`, `luci-proto-qwdtt` и `luci-i18n-qwdtt-ru`.
 

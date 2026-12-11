@@ -4,7 +4,7 @@
 # Adds a qWDTT tunnel from a qwdtt:// or wdtt:// link, or points an existing one
 # at a new link. Run it after install.sh, with the link or without it:
 #
-#   sh <(wget -O - https://raw.githubusercontent.com/code2fingers/qwdtt-openwrt/main/setup.sh)
+#   sh <(wget -O - https://raw.githubusercontent.com/Sprutx/qwdtt-openwrt-code2fingers/main/setup.sh)
 #
 # Reading the link is the client's job (-parse-link), so this and the LuCI
 # import read it the same way. It carries the connection password, which goes
@@ -57,7 +57,7 @@ usage() {
   -h            показать эту справку
 
 Запуск на роутере от root:
-  sh <(wget -O - https://raw.githubusercontent.com/code2fingers/qwdtt-openwrt/main/setup.sh)
+  sh <(wget -O - https://raw.githubusercontent.com/Sprutx/qwdtt-openwrt-code2fingers/main/setup.sh)
 EOF
 	else
 		cat <<EOF
@@ -77,7 +77,7 @@ link's hashes are added to the ones the interface already has.
   -h            show this help
 
 Run as root on the router:
-  sh <(wget -O - https://raw.githubusercontent.com/code2fingers/qwdtt-openwrt/main/setup.sh)
+  sh <(wget -O - https://raw.githubusercontent.com/Sprutx/qwdtt-openwrt-code2fingers/main/setup.sh)
 EOF
 	fi
 	exit 0

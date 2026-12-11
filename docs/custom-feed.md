@@ -1,5 +1,9 @@
 # Собственный feed пакетов (GitHub Pages)
 
+Здесь - feed форка [Sprutx/qwdtt-openwrt-code2fingers](https://github.com/Sprutx/qwdtt-openwrt-code2fingers):
+свои ключи и адреса. Ключ apk на роутере - `/etc/apk/keys/qwdtt-sprutx.pem`, чтобы
+не заменить ключ основного проекта `qwdtt.pem`.
+
 Репозиторий публикует подписанный feed пакетов qWDTT на GitHub Pages. В отличие
 от разовой загрузки файлов из Releases, feed дает роутеру доверенный источник:
 индекс подписан ключом проекта, а `apk` и `opkg` проверяют подпись сами.
@@ -13,7 +17,7 @@
 
 Корень feed:
 
-`https://code2fingers.github.io/qwdtt-openwrt/`
+`https://sprutx.github.io/qwdtt-openwrt-code2fingers/`
 
 Feed публикуется workflow `.github/workflows/release.yml` при выпуске версии.
 
@@ -72,7 +76,7 @@ Feed публикуется workflow `.github/workflows/release.yml` при вы
 ```
 
 Либо просто найдите свою модель на
-[странице feed](https://code2fingers.github.io/qwdtt-openwrt/) и перейдите по
+[странице feed](https://sprutx.github.io/qwdtt-openwrt-code2fingers/) и перейдите по
 дереву до нужного subtarget - там уже будут готовые команды.
 
 ## OpenWrt 25.12 (apk)
@@ -85,9 +89,9 @@ Feed публикуется workflow `.github/workflows/release.yml` при вы
 
 ```sh
 mkdir -p /etc/apk/keys /etc/apk/repositories.d
-wget -O /etc/apk/keys/qwdtt.pem \
-  https://code2fingers.github.io/qwdtt-openwrt/qwdtt.pem
-echo "https://code2fingers.github.io/qwdtt-openwrt/releases/25.12/ARCH/packages.adb" \
+wget -O /etc/apk/keys/qwdtt-sprutx.pem \
+  https://sprutx.github.io/qwdtt-openwrt-code2fingers/qwdtt-sprutx.pem
+echo "https://sprutx.github.io/qwdtt-openwrt-code2fingers/releases/25.12/ARCH/packages.adb" \
   > /etc/apk/repositories.d/qwdtt.list
 apk update
 ```
@@ -111,15 +115,15 @@ apk add luci-i18n-qwdtt-ru
 инструмент, чем на стороне `apk`.
 
 Ключ должен лежать в `/etc/opkg/keys` под именем своего key id - `opkg` ищет
-его именно так. Для этого feed key id постоянный: `fa06b754936d35c5`.
+его именно так. Для этого feed key id постоянный: `3acbbdd23d46a006`.
 
 Замените `ARCH` на свою архитектуру.
 
 ```sh
 mkdir -p /etc/opkg/keys
-wget -O /etc/opkg/keys/fa06b754936d35c5 \
-  https://code2fingers.github.io/qwdtt-openwrt/qwdtt-usign.pub
-echo "src/gz qwdtt https://code2fingers.github.io/qwdtt-openwrt/releases/24.10/ARCH" \
+wget -O /etc/opkg/keys/3acbbdd23d46a006 \
+  https://sprutx.github.io/qwdtt-openwrt-code2fingers/qwdtt-usign.pub
+echo "src/gz qwdtt https://sprutx.github.io/qwdtt-openwrt-code2fingers/releases/24.10/ARCH" \
   > /etc/opkg/qwdtt.conf
 opkg update
 ```
@@ -140,8 +144,8 @@ opkg install luci-i18n-qwdtt-ru
 
 1. В System -> Administration -> Repo Public Keys вставьте адрес ключа и
    нажмите "Add key":
-   - 25.12: `https://code2fingers.github.io/qwdtt-openwrt/qwdtt.pem`
-   - 24.10: `https://code2fingers.github.io/qwdtt-openwrt/fa06b754936d35c5` -
+   - 25.12: `https://sprutx.github.io/qwdtt-openwrt-code2fingers/qwdtt-sprutx.pem`
+   - 24.10: `https://sprutx.github.io/qwdtt-openwrt-code2fingers/3acbbdd23d46a006` -
      ключ `opkg` ищется по имени файла, и страница сохранит его под этим именем.
 2. В System -> Software -> Configuration допишите строку feed для своей
    архитектуры - ту же, что в разделах выше.
@@ -158,9 +162,9 @@ opkg install luci-i18n-qwdtt-ru
 
 | Формат | Файл | Назначение |
 | --- | --- | --- |
-| apk | [`qwdtt.pem`](https://code2fingers.github.io/qwdtt-openwrt/qwdtt.pem) | проверка `packages.adb` |
-| opkg | [`qwdtt-usign.pub`](https://code2fingers.github.io/qwdtt-openwrt/qwdtt-usign.pub) | проверка `Packages.sig` |
-| opkg | [`fa06b754936d35c5`](https://code2fingers.github.io/qwdtt-openwrt/fa06b754936d35c5) | тот же ключ под именем, по которому его ищет `opkg` |
+| apk | [`qwdtt-sprutx.pem`](https://sprutx.github.io/qwdtt-openwrt-code2fingers/qwdtt-sprutx.pem) | проверка `packages.adb`; тот же ключ - [`qwdtt.pem`](https://sprutx.github.io/qwdtt-openwrt-code2fingers/qwdtt.pem) |
+| opkg | [`qwdtt-usign.pub`](https://sprutx.github.io/qwdtt-openwrt-code2fingers/qwdtt-usign.pub) | проверка `Packages.sig` |
+| opkg | [`3acbbdd23d46a006`](https://sprutx.github.io/qwdtt-openwrt-code2fingers/3acbbdd23d46a006) | тот же ключ под именем, по которому его ищет `opkg` |
 
 Те же файлы лежат в репозитории в каталоге [`keys/`](../keys), так что их можно
 сверить с тем, что отдает Pages.
@@ -190,7 +194,7 @@ opkg update && opkg install --noaction luci-proto-qwdtt
 
 - **`UNTRUSTED signature` или `Signature check failed`** - публичный ключ не
   установлен или лежит не там. Для `opkg` проверьте, что имя файла в
-  `/etc/opkg/keys` - это `fa06b754936d35c5`, а не что-то другое.
+  `/etc/opkg/keys` - это `3acbbdd23d46a006`, а не что-то другое.
 - **`qwdtt-client` не найден, и не ставится ни один пакет** - в URL feed
   указана чужая архитектура. `luci-proto-qwdtt` зависит от `qwdtt-client`, а
   перевод - от `luci-proto-qwdtt`, поэтому без клиента не ставятся и они.
@@ -209,7 +213,7 @@ opkg update && opkg install --noaction luci-proto-qwdtt
 архитектуру и ветку OpenWrt, ставит ключ, добавляет feed и пакеты.
 
 ```sh
-sh <(wget -O - https://raw.githubusercontent.com/code2fingers/qwdtt-openwrt/main/install.sh)
+sh <(wget -O - https://raw.githubusercontent.com/Sprutx/qwdtt-openwrt-code2fingers/main/install.sh)
 ```
 
 Настройка клиента после установки описана в [README](../README.md).

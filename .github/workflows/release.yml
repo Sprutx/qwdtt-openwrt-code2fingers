@@ -224,6 +224,9 @@ jobs:
       - name: Verify the index against the published public key
         run: |
           cp keys/qwdtt.pem site/qwdtt.pem
+          # Fork: the same key under the name a router keeps it as (LuCI saves it under the URL's
+          # last segment), so it does not replace the code2fingers key qwdtt.pem.
+          cp keys/qwdtt.pem site/qwdtt-sprutx.pem
           cp keys/qwdtt-usign.pub site/qwdtt-usign.pub
           # opkg finds a key by its id: a usign public key is a 2-byte tag, then the 8-byte id. Published
           # under that name too, because LuCI's Repo Public Keys saves a key under its URL's last segment.
