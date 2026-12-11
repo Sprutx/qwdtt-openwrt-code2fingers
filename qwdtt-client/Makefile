@@ -61,6 +61,7 @@ define Build/Compile
 endef
 
 define Package/qwdtt-client/conffiles
+/etc/config/qwdtt-failover
 /etc/qwdtt-bypass.txt
 endef
 
@@ -79,6 +80,10 @@ define Package/qwdtt-client/install
 	$(INSTALL_BIN) ./files/qwdtt-bypass.sh $(1)/lib/netifd/qwdtt-bypass.sh
 	$(INSTALL_DIR) $(1)/etc
 	$(INSTALL_DATA) ./files/bypass-ru.txt $(1)/etc/qwdtt-bypass.txt
+	$(INSTALL_DIR) $(1)/usr/sbin $(1)/etc/init.d $(1)/etc/config
+	$(INSTALL_BIN) ./files/qwdtt-failover $(1)/usr/sbin/qwdtt-failover
+	$(INSTALL_BIN) ./files/qwdtt-failover.init $(1)/etc/init.d/qwdtt-failover
+	$(INSTALL_CONF) ./files/qwdtt-failover.config $(1)/etc/config/qwdtt-failover
 	$(INSTALL_DIR) $(1)/etc/uci-defaults
 	# Before the firewall one, so the zone's network list sees the interfaces
 	# the conversion has just written.
