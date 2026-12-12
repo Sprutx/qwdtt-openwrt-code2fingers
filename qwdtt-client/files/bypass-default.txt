@@ -1,4 +1,4 @@
-# Networks of services that keep working when only a whitelist is reachable.
+# Networks of services that keep working when access is restricted.
 # Routed around the tunnel, they reach the service from the router's own
 # address over the WAN instead of through the server.
 #
