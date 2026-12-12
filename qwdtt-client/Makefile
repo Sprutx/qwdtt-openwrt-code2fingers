@@ -79,7 +79,7 @@ define Package/qwdtt-client/install
 	$(INSTALL_BIN) ./files/qwdtt-error.sh $(1)/lib/netifd/qwdtt-error.sh
 	$(INSTALL_BIN) ./files/qwdtt-bypass.sh $(1)/lib/netifd/qwdtt-bypass.sh
 	$(INSTALL_DIR) $(1)/etc
-	$(INSTALL_DATA) ./files/bypass-ru.txt $(1)/etc/qwdtt-bypass.txt
+	$(INSTALL_DATA) ./files/bypass-default.txt $(1)/etc/qwdtt-bypass.txt
 	$(INSTALL_DIR) $(1)/usr/sbin $(1)/etc/init.d $(1)/etc/config
 	$(INSTALL_BIN) ./files/qwdtt-failover $(1)/usr/sbin/qwdtt-failover
 	$(INSTALL_BIN) ./files/qwdtt-failover.init $(1)/etc/init.d/qwdtt-failover

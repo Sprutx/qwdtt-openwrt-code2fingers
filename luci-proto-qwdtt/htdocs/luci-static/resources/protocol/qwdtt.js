@@ -861,7 +861,7 @@ return network.registerProtocol('qwdtt', {
 		/* RAW-IP only: a WireGuard-mode interface fills no table of its own to
 		   put the bypass routes in. */
 		o = s.taboption('qwdtt', form.Value, 'bypass_file', _('Bypass list'),
-			withDefault(BYPASS_FILE, _('File of networks routed around the tunnel over the WAN, one IPv4 address or CIDR per line, read when the tunnel comes up. The package puts a list of Russian services there; an empty file sends everything through the tunnel.')));
+			withDefault(BYPASS_FILE, _('File of networks routed around the tunnel over the WAN, one IPv4 address or CIDR per line, read when the tunnel comes up. The package puts a starting list there; an empty file sends everything through the tunnel.')));
 		o.placeholder = BYPASS_FILE;
 		o.depends('mode', 'rawtun');
 

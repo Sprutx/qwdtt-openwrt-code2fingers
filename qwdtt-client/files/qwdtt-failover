@@ -1,6 +1,6 @@
 #!/bin/sh
 # Brings a RAW-IP tunnel up when the router loses the internet but VK still
-# answers - what a mobile operator's whitelist looks like from inside - and
+# answers - what a whitelist looks like from inside - and
 # down again once the internet is back. The probes leave through the main
 # table, so the tunnel being up never makes the WAN look healthy.
 #
@@ -35,7 +35,7 @@ log() {
 }
 
 # The internet is there if any one site outside a whitelist opens. The content
-# is checked too: an operator's stub page in place of the site is a failure.
+# is checked too: a stub page in place of the site is a failure.
 probe_inet() {
 	[ -e "$FORCE" ] && return 1
 	wget -q -T $T -O - https://1.1.1.1/cdn-cgi/trace 2>/dev/null | grep -q '^h=1.1.1.1' && return 0

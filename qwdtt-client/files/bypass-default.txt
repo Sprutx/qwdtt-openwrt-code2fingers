@@ -1,14 +1,12 @@
-# Networks of Russian services that keep working when a mobile operator
-# restricts traffic to its whitelist: Gosuslugi, banks, Yandex, VK, Ozon,
-# Wildberries, Avito and the like. Routed around the tunnel, they reach the
-# service from a Russian address over the WAN instead of through the server.
+# Networks of services that keep working when only a whitelist is reachable.
+# Routed around the tunnel, they reach the service from the router's own
+# address over the WAN instead of through the server.
 #
-# A starting point, not a maintained list: built 2026-12-03 from the
-# services' DNS answers seen from Russia and the prefixes RIPEstat lists for
-# those addresses. Edit it freely - the package keeps your changes - and
+# A starting point, not a maintained list: built from the services' DNS
+# answers and the prefixes RIPEstat lists for those addresses. Edit it freely - the package keeps your changes - and
 # apply with: ifup qwdtt0. An empty file routes everything through the tunnel.
 # One IPv4 address or CIDR per line; "#" starts a comment.
-# 1 - Gosuslugi, tax service, mos.ru, banks
+# 1 - government services and banks
 82.202.190.0/24  # AS209030
 84.252.149.0/24  # AS35237
 94.79.51.0/24  # AS8901
@@ -24,7 +22,7 @@
 213.59.252.0/22  # AS12389
 217.12.96.0/21  # AS15632
 217.12.104.0/23  # AS15632
-# 2 - Yandex
+# 2 - search, maps and mail
 5.45.192.0/18  # AS13238
 5.255.192.0/18  # AS208398
 37.9.64.0/18  # AS208398
@@ -38,7 +36,7 @@
 141.8.128.0/18  # AS13238
 178.154.128.0/18  # AS13238
 213.180.192.0/19  # AS208398
-# 3 - Ozon, Wildberries, Avito
+# 3 - marketplaces
 85.198.76.0/22  # AS57073
 95.181.182.0/24  # AS210756
 176.114.120.0/21  # AS201012
@@ -47,7 +45,7 @@
 185.138.252.0/22  # AS57073
 213.184.155.0/24  # AS57073
 213.184.156.0/22  # AS57073
-# 4 - VK, Mail.ru, OK, Dzen, MAX
+# 4 - social networks and messengers
 5.61.16.0/21  # AS47764
 62.217.160.0/20  # AS47764
 87.240.128.0/18  # AS47541
